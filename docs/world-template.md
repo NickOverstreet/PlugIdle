@@ -9,11 +9,11 @@ pages not scrolling, and no collapsing tap bar on the volt zap page).
 |---|---|---|
 | Theme | plug cords for passive watts | slay enemies in waves for volts |
 | Spendable currency | Watts `W` | Volts `V` |
-| Prestige currency | Prestige Cores `◆` | Storm Shards `⚡` |
+| Prestige currency | Prestige Cores `◆` | Storm Shards `💠` |
 | Tap action | `plug()` — earn watts | `zapEnemy()` — deal damage |
 | Per-tap value (HUD) | `clickPower()` (W) | `zapPower()` (Z) |
 | Passive rate (HUD) | `totalWps()` (W/s) | `totalZps()` (Z/s) |
-| Tabs | PLUG, UPGRADE | ZAP, ARSENAL |
+| Tabs | PLUG, UPGRADE | ZAP, ARSENAL, SURGE |
 | Shop list | `#cordlist` (cords) | `#weaponlist` (weapons) |
 | Upgrade list | `#uplist` | `#zuplist` |
 | Prestige shop | Core Shop `#corelist` | Storm Shop `#stormlist` |
@@ -31,7 +31,7 @@ offline earnings, settings, and **tap surfaces**. Keep these in lockstep.
 ## Shared surface 1 — the header HUD  (`renderStatsLite`)
 One header doubles as both worlds' HUD; every field branches on `volt`:
 watts/volts, the W/s vs Z/s rate, the per-tap value, their unit labels, and the
-currency line `#coresline` (prestige cores `◆` on grid, Storm Shards `⚡` on volt).
+currency line `#coresline` (prestige cores `◆` on grid, Storm Shards `💠` on volt).
 **Rule:** never read `state.watts` / `state.cores` / grid labels outside the grid branch.
 
 ## Shared surface 2 — tap surfaces  (`TAP_SURFACES`)
@@ -57,7 +57,7 @@ value updates live in `renderStatsLite` (grid bars → `clickPower()`, volt bars
 land on the live control.
 
 ## Shared surface 3 — scrolling panels  (css/style.css)
-Content tabs must scroll: `#p-up, #p-goals, #p-more, #p-plug, #p-zap, #p-arsenal`
+Content tabs must scroll: `#p-up, #p-goals, #p-more, #p-plug, #p-zap, #p-arsenal, #p-surge`
 all get `overflow-y:auto`. The two tap panels (`#p-plug`, `#p-zap`) additionally get
 `padding-top:0` plus an `8px` hero margin so the sticky toolbar pins flush (no sliver).
 Collapse visuals are **class-based** (`.plug-toolbar`, `.plug-taptab`, `.plug-sentinel`,

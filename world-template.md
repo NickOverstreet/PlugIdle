@@ -63,7 +63,7 @@ is owned (or it's the first) — `visibleCords()` / `visibleWeapons()`.
 single **global** value (`1 | 5 | 10 | 'max'`) shared by all worlds (they're
 never on-screen together). Each world needs:
 - a `maxAffordable<Thing>(x)` (geometric-series log solve, using that world's
-  currency + cost-growth + discount) and a `<thing>BuyCount(x)`
+  currency + cost-growth; the discount is left out so MAX never overspends) and a `<thing>BuyCount(x)`
   (`state.bulk === 'max' ? max(1, maxAffordable) : state.bulk`). Mirror
   `maxAffordable`/`buyCount` and `maxAffordableWeapon`/`weaponBuyCount`.
 - a buy fn that purchases `count` in one transaction and celebrates **crossing**
@@ -93,8 +93,8 @@ hide responsively via `fitFlavor()` / `refitFlavors()` (add the world's nodes to
 
 ## 3. Economy formulas (shared shapes)
 
-- **Cost growth:** base `COST_GROWTH = 1.12`, geometric series for buying `count`
-  (`cordCost` / `weaponCost`). A world's active challenge may steepen growth
+- **Cost growth:** base `COST_GROWTH = 1.12` on the Grid and `VOLT_COST_GROWTH = 1.16`
+  in the Voltlands, geometric series for buying `count` (`cordCost` / `weaponCost`). A world's active challenge may steepen growth
   (`…CostGrowth()` → 1.18) and its completion perk may discount (`…CostDiscount()`
   → 0.97). Keep this symmetric.
 - **Ownership milestones:** `cordMilestoneMult(owned)` is **global** — ×2 every
@@ -113,8 +113,8 @@ These are deliberate balance, documented so they aren't mistaken for drift:
 |---|---|---|---|
 | Passive production | `totalWps()` × `coreProdMult()` | `totalZps()` × `gridZpsBoost()` × `overvolt` × `shardMult()` (no `coreProdMult`) | Each world has its own prestige/synergy scalers |
 | Tap/click power | `clickPower()` = flat (`clickPowerFlat`, base **1** — no `PROD_MULT`; ×prestige, tap milestones ×1.5/step) **+ `tapWpsFrac()`·`totalWps()`** (% of W/s) | `zapPower()` = flat (`gridZpsBoost`, surge/storm, zap milestones ×1.25/step) **+ `zapZpsFrac()`·`totalZps()`** (% of Z/s — the leaner mirror) | Both share `TAP_MILESTONES`; each adds a %-of-per-second share so tapping never decays as production grows. Voltlands is deliberately leaner (×1.25 vs ×1.5/step; ~5% vs ~10% share). |
-| Income basis | watts accrue directly from production | combat: kills × `voltReward` (base **1.3** → ~0.13× reward/HP per ZPS) | Voltlands earns by killing waves; base 1.3 is the deliberate ~5× World-2 slowdown (income lever — `VOLT_COST_GROWTH` is too weak to pace it). |
-| Prestige gain basis | cube-root of lifetime `totalEarned` | cube-root of per-run `runVolts` | Different pacing per world |
+| Income basis | watts accrue directly from production | combat: kills × `voltReward` (base **2.6** → ~0.26× reward/HP per ZPS) | Voltlands earns by killing waves; base 2.6 is the deliberate ~2.5× World-2 slowdown (income lever — `VOLT_COST_GROWTH` is too weak to pace it). |
+| Prestige gain basis | cube-root of per-run `totalEarned` | cube-root of per-run `runVolts` | Same shape (minus what was already earned); each world has its own threshold |
 
 If a future request is "rebalance," that's a separate, explicit decision — UI/
 structure parity work must leave these formulas untouched.
@@ -127,8 +127,9 @@ structure parity work must leave these formulas untouched.
   world's production/tap fns must include the relevant `buffMult(...)`.
 - **Monetization:** `iapProdMult()` (the Overclock +25% IAP) is global and is
   applied to **every** world's production fn (`totalWps`, `totalZps`, …). Ad
-  limits live in `AD_LIMITS`; `js/monetize.js` is world-agnostic. Surge is a
-  Grid-only event; the ×2 production boost is global.
+  limits live in `AD_LIMITS`; `js/monetize.js` is world-agnostic. Surges appear in
+  both worlds: OVERLOAD pays the active world's currency, the frenzies are global
+  buffs. The ×2 production boost is global.
 - **Achievements:** single `ACHIEVEMENTS` array; `achMult()` (+1% per unlocked)
   multiplies every world's production. World-specific achievements just check
   that world's state and may be tagged by `world`.
@@ -157,7 +158,7 @@ structure parity work must leave these formulas untouched.
   (`Object.assign(defaultState(), loaded)`) so new fields backfill on old saves —
   add new world fields with sane defaults. `carryState()` lists everything that
   survives a Grid prestige (the entire Voltlands sub-tree is carried, never
-  reset). A new world's persistent sub-tree must be added to `carryState`.
+  reset, including its active challenge and that challenge's run snapshot). A new world's persistent sub-tree must be added to `carryState`.
 
 ## 6. HUD / navigation
 

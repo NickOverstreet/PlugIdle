@@ -100,7 +100,7 @@ function clickPower() {
     if (u.kind === 'click') p *= u.mult;
     if (u.kind === 'global') glob *= u.mult;
   }
-  return p * glob * PROD_MULT * prestigeMult() * Math.pow(1.5, tapMs()) + tapWpsFrac() * totalWps();
+  return p * glob * prestigeMult() * Math.pow(1.5, tapMs()) + tapWpsFrac() * totalWps() * p;
 }
 const nextCordCost = (c) => Math.ceil(c.baseCost * Math.pow(COST_GROWTH, owned[c.id] || 0));
 const cordUnlocked = (i) => i === 0 || (owned[CORDS[i].id] || 0) > 0 || (owned[CORDS[i - 1].id] || 0) > 0;

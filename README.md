@@ -21,22 +21,22 @@ python3 -m http.server 8000
 
 - **Tap the socket** to plug in cords by hand and earn ⚡ watts.
 - **Buy cord generators** — from humble USB-A cables past the Omega Cord to the Genesis Patch — that plug themselves in automatically for passive watts/sec. **27 tiers** in all, the last of which (the Ouroboros Cord) carries no watts and instead boosts your prestige core gain.
-- **Cord milestones**: every 25 of a cord you own **doubles** that cord's output — and every 100th milestone is a bigger **×10** instead of ×2. The next milestone is shown on each cord.
+- **Cord milestones**: every 25 of a cord you own **doubles** that cord's output — and every 100 is a bigger **×10** instead of ×2. The next milestone is shown on each cord.
 - **Upgrades** (46 of them) boost tap power, individual cord types, or all cords at once — including **synergy upgrades** where one cord's fleet boosts another.
 - **⚡ Power Surges**: a spark randomly appears during play — tap it for an instant Overload, a Production Frenzy (×7), or a Click Frenzy (×10). Catch surges back-to-back for **chain bonuses**, and watch for the rare **Grid Storm** that sends surges rushing in for 90 seconds.
-- **🧪 Challenges** (after your first prestige): six special runs with a twist — production halved, no tapping, USB-A only… — each rewarding a **permanent perk** like auto-buying or cheaper cords.
+- **🧪 Challenges** (after your first prestige): six special runs with a twist — production halved, no tapping, USB-A only… — each rewarding a **permanent perk** like doubled prestige cores or cheaper cords.
 - **🔥 Daily streak**: checking in daily builds a streak with a production bonus — and missing a single day won't break it (48-hour forgiveness).
-- **🏆 Goals**: 61 achievements that unlock as you hit milestones — each one permanently adds **+1% production** (the Grid Bonus), so chasing goals makes you stronger.
+- **🏆 Goals**: 69 achievements that unlock as you hit milestones — each one permanently adds **+1% production** (the Grid Bonus), so chasing goals makes you stronger.
 - **Offline earnings**: your cords keep working while you're away (10% efficiency, or 50% with the Night Shift core upgrade; capped at 24h), shown in a "Welcome back" summary.
 - **Recycle Plant (prestige)**: melt your whole operation into Prestige Cores for a permanent per-core production bonus (achievements, core upgrades, and surge stats carry over).
 - **◆ Core Upgrades**: spend Prestige Cores on **permanent** boosts — bigger taps, more production, longer offline cap, faster/stronger surges, auto-tapping, auto-buying cords &amp; upgrades, core-gain accelerators, and more. Your per-core bonus is based on cores *ever earned*, so spending never lowers it.
-- **🌀 ???**: at the bottom of the core shop sits a corrupted upgrade costing 1 quadrillion cores. `[DATA CORRUPTED] Do not plug in.` Those who do discover **the Voltlands** — a parallel idle-slayer world where you electrocute enemies for ⚡ volts, build a 10-weapon arsenal with zaps-per-second, fight bosses every 10th wave, and travel freely between worlds. Each world boosts the other: watts ever earned raise your zap power, and every boss killed permanently raises grid production.
-- **At-a-glance prompts**: a pulsing notification dot lights up the Upgrade, More, and Arsenal tabs whenever you can afford something there, so you never miss a purchase. Temporary notifications scroll across a banner ticker under the header instead of covering the buttons you're tapping.
-- **Settings**: toggle sound, haptics (vibration), animations, and scientific notation.
+- **🌀 ???**: at the bottom of the core shop sits a corrupted upgrade costing 1 quadrillion cores. `[DATA CORRUPTED] Do not plug in.` Those who do discover **the Voltlands** — a parallel idle-slayer world where you electrocute enemies for ⚡ volts, build a 29-weapon arsenal with zaps-per-second, fight bosses every 10th wave, and travel freely between worlds. Each world boosts the other: watts ever earned raise your zap power, and every boss killed permanently raises grid production.
+- **At-a-glance prompts**: a pulsing notification dot lights up the Upgrade, More, Arsenal, and Surge tabs whenever you can afford something there, so you never miss a purchase. Temporary notifications scroll across a banner ticker under the header instead of covering the buttons you're tapping.
+- **Settings**: toggle sound, music, haptics (vibration), animations, and scientific notation, and cap the frame rate.
 
 ### Designed to be fun, not manipulative
 
-The engagement mechanics are drawn from a survey of what makes idle games compelling (geometric cost curves, prestige loops, ownership milestones, "juice"/game-feel, surprise bonus events, achievement goals). It deliberately **avoids dark patterns** — no forced ads, no pay-to-win, no energy/stamina gates, and nothing that punishes you for not playing. **The web version has no monetization at all.** The Android app adds strictly optional rewarded ads (watch one only when *you* want a bonus) and fair convenience/cosmetic purchases. The iOS app ships those same in-app purchases (rewarded ads come in a later update) — and on every platform, everything in the game remains reachable for free.
+The engagement mechanics are drawn from a survey of what makes idle games compelling (geometric cost curves, prestige loops, ownership milestones, "juice"/game-feel, surprise bonus events, achievement goals). It deliberately **avoids dark patterns** — no forced ads, no pay-to-win, no energy/stamina gates, and nothing that punishes you for not playing. **The web version has no monetization at all.** The Android and iOS apps add strictly optional rewarded ads (watch one only when *you* want a bonus) and fair convenience/cosmetic purchases — and on every platform, everything in the game remains reachable for free.
 
 ## 💾 Saving
 
@@ -54,7 +54,7 @@ You can also **export/import** a save code from Settings. Because saves are devi
 - **Installable PWA**: `manifest.webmanifest` + a service worker (`sw.js`) that caches assets for offline play (network-first for navigations, cache-first for assets). The GitHub Pages deploy workflow auto-rewrites the `CACHE` version in `sw.js` to the commit SHA on every deploy, so returning PWA players always get fresh assets without a manual bump.
 - **App icons** are generated by a dependency-free pure-Python PNG encoder (no Pillow required).
 - All asset paths and the service-worker scope are **relative**, so the app works correctly when served from a project subpath like `/PlugIdle/`.
-- Content: **27 cord tiers · 46 upgrades · 23 core (prestige) upgrades · 12 challenges (6 Grid + 6 Voltlands) · 61 achievements · a hidden second world with 10 weapons + 12 zap upgrades**.
+- Content: **27 cord tiers · 46 upgrades · 23 core (prestige) upgrades · 14 challenges (6 Grid + 8 Voltlands) · 69 achievements · a hidden second world with 29 weapons + 55 zap upgrades + 28 storm upgrades + a 19-node Surge Grid**.
 
 ## 🚀 Deployment
 
@@ -80,9 +80,9 @@ Native niceties handled in code: the service worker is skipped inside the app (a
 
 The same Capacitor app also ships to the **Apple App Store** — **no Mac required**. Because the project is maintained on Windows, the iOS Xcode project is **generated in cloud CI ([Codemagic](https://codemagic.io)) on every build from declarative config and never committed** (only `android/` is committed; `ios/` and `www/` are build outputs). All iOS native config lives as code in the repo root, so a from-scratch CI build is fully reproducible.
 
-Codemagic builds on a macOS runner: `npm ci` → exclude the AdMob plugin (so its pod never enters the Podfile) → `npm run build:www` → `npx cap add ios` (ephemeral) → `npx @capacitor/assets generate --ios` (icon + CRT-dark splash from `assets/`) → `scripts/patch-ios-plist.sh` (PlistBuddy: portrait lock, display name, export-compliance exempt) → `npx cap sync ios` → `pod install` → automatic signing via an App Store Connect API key → `build-ipa` → upload to **TestFlight**. Triggered on `v*` git tags (and manually). Signing secrets live in Codemagic, never in the repo.
+Codemagic builds on a macOS runner: `npm ci` → `npm run build:www` → `npx cap add ios` (ephemeral) → `npx @capacitor/assets generate --ios` (icon + CRT-dark splash from `assets/`) → `scripts/patch-ios-plist.sh` (PlistBuddy: portrait lock, display name, export-compliance exempt, AdMob app ID + tracking prompt) → `npx cap sync ios` → `pod install` → automatic signing via an App Store Connect API key → `build-ipa` → upload to **TestFlight**. Triggered on `v*` git tags (and manually). Signing secrets live in Codemagic, never in the repo.
 
-The iOS v1.0 ships **in-app purchases only** (the same six products as Android, via Apple IAP); rewarded ads are deferred to v1.1, so the Google Mobile Ads SDK is excluded from the iOS build. See `GOAL.md` ("iOS App Store Launch") and `store/app-store-connect-checklist.md` for the full pipeline and the App Store Connect setup.
+The iOS app ships the same **six in-app purchases** as Android (via Apple IAP) and the same optional **rewarded ads**. See `GOAL.md` ("iOS App Store Launch") and `store/app-store-connect-checklist.md` for the full pipeline and the App Store Connect setup.
 
 ## 📁 Project structure
 
@@ -103,7 +103,7 @@ scripts/build-www.mjs            # stages web assets into www/ for Capacitor
 scripts/patch-ios-plist.sh       # stamps iOS Info.plist keys in CI (PlistBuddy)
 capacitor.config.json            # Capacitor app id / webDir config
 android/                         # native Android project (Capacitor; committed)
-codemagic.yaml                   # Codemagic CI: builds the iOS app (ios/ is CI-generated)
+codemagic.yaml                   # Codemagic CI: builds both store apps (ios/ is CI-generated)
 GOAL.md                          # Play Store + App Store launch & growth sprint plan
 .github/workflows/deploy-pages.yml  # GitHub Pages deploy on push to main
 ```

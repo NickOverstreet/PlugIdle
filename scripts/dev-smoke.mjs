@@ -71,7 +71,7 @@ store.set('cordTycoon.save.v1', JSON.stringify({
 
 /* ---------- load game.js with a test-only exposure suffix ---------- */
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-let src = readFileSync(join(root, 'js', 'game.js'), 'utf8');
+let src = readFileSync(join(root, 'js', 'game.js'), 'utf8').replace(/\r\n/g, '\n');
 const hook = `
   window.__test = {
     get state() { return state; },
@@ -450,7 +450,7 @@ check('migrate: new save has both challenge slots', (() => { const c = T.normali
 
 // Stage 5 — per-world challenges: data, filtering, world-aware rules + perks
 {
-  // content counts (6 grid + 6 volt = 12)
+  // content counts (6 grid + 8 volt = 14)
   check('content: 14 challenges total', T.CHALLENGES.length === 14);
   check('content: 6 grid challenges', T.CHALLENGES.filter((c) => c.world === 'grid').length === 6);
   check('content: 8 volt challenges', T.CHALLENGES.filter((c) => c.world === 'volt').length === 8);
