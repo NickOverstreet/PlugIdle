@@ -132,7 +132,7 @@
       <section class="panel" id="p-more">
         <div class="block" id="recycleBlock">
           <h3>♻️ RECYCLE PLANT</h3>
-          <p>Melt your whole operation into Prestige Cores. Each core grants a permanent <b class="hi">+5%</b> to all production (diminishing past ×10 total). Achievements &amp; surge stats are kept.</p>
+          <p>Melt your whole operation into Prestige Cores. Each core grants a permanent <b class="hi" id="corePerPct">+5%</b> to all production (diminishing past ×10 total). Achievements &amp; surge stats are kept.</p>
           <div class="coregain">+<span id="coregain">0</span> ◆ Cores</div>
           <button class="bigbtn danger" id="prestigeBtn">RECYCLE EMPIRE</button>
           <p class="center">Cores: <b class="mag" id="corecount">0</b> ◆ &nbsp;(lifetime <span id="prestigemult">+0%</span>)</p>
@@ -156,7 +156,7 @@
         <!-- Storm Reactor: the Voltlands prestige (gating wired per-world in JS) -->
         <div class="block" id="voltPrestigeBlock" hidden>
           <h3>💠 STORM REACTOR</h3>
-          <p>Reincarnate the Voltlands into Storm Shards. Each shard grants a permanent <b class="hi">+5%</b> to all ZPS (diminishing past ×10 total). Storm upgrades, kills &amp; bosses are kept.</p>
+          <p>Reincarnate the Voltlands into Storm Shards. Each shard grants a permanent <b class="hi" id="shardPerPct">+5%</b> to all ZPS (diminishing past ×10 total). Storm upgrades, kills &amp; bosses are kept; the Surge Grid resets.</p>
           <div class="shardgain">+<span id="shardgain">0</span> 💠 Shards</div>
           <button class="bigbtn danger" id="reincarnateBtn">REINCARNATE</button>
           <p class="center">Shards: <b class="cyn" id="shardcount">0</b> 💠 &nbsp;(lifetime <span id="shardmult">+0%</span>)</p>
@@ -172,7 +172,7 @@
         <!-- Challenges: unlocked after the first prestige -->
         <div class="block" id="challengeBlock" hidden>
           <h3>🧪 CHALLENGES</h3>
-          <p>Special runs with a twist. Hit the goal to earn a <b class="hi">permanent</b> perk. Starting one resets your run like recycling (no cores gained); recycling abandons it.</p>
+          <p>Special runs with a twist. Hit the goal to earn a <b class="hi">permanent</b> perk. Starting one sets your current run aside; it comes back when you finish or abandon.</p>
           <div id="chActive" hidden></div>
           <div class="ugrid" id="chlist"></div>
         </div>

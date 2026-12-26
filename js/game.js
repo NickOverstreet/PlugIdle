@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '1.1.7';       // shown on the settings page; bump alongside sw.js CACHE
+  const VERSION = '1.1.7';       // shown on the settings page; set by `npm run bump`
   const SAVE_KEY = 'cordTycoon.save.v1';
   const TICK_MS = 100;            // sim resolution
   const SAVE_EVERY_MS = 5000;     // autosave cadence
@@ -15,7 +15,7 @@
   const VOLT_COST_GROWTH = 1.16;  // Voltlands per-buy cost growth (bumped 1.14 -> 1.16 after a pacing sim showed it ran a bit fast). The single dial for World 2: raise to slow the economy, lower to speed it. Steeper than the Grid's 1.12.
 
   /* ---------- Content: cord generators ----------
-     Each generator produces watts/sec. Cost grows 1.15x per buy. */
+     Each generator produces watts/sec. Cost grows by COST_GROWTH per buy. */
   const CORDS = [
     { id: 'usba',   icon: '🔌', name: 'USB-A Cable',     baseCost: 15,        wps: 0.1,   desc: 'The humble rectangle. Always upside down.' },
     { id: 'jack',   icon: '🎧', name: '3.5mm Audio Jack', baseCost: 100,      wps: 1,     desc: 'Plug in, hear the hiss of progress.' },
@@ -126,7 +126,7 @@
     { id: 'autotap50',  icon: '🤖', name: 'Auto-Tapper IV',    cost: 1000, req: 'autotap20',  desc: 'Auto-plugs 50×/sec.' },
     { id: 'autotap100', icon: '🤖', name: 'Auto-Tapper V',     cost: 5000, req: 'autotap50',  desc: 'Auto-plugs 100×/sec.' },
     { id: 'autotap1000',icon: '🤖', name: 'Auto-Tapper VI',    cost: 30000, req: 'autotap100', desc: 'Auto-plugs 150×/sec.' },
-    { id: 'autobuy',   icon: '🛒', name: 'Auto-Buyer',         cost: 18, desc: 'Auto-buys cords for you — cheapest first, many at once.' },
+    { id: 'autobuy',   icon: '🛒', name: 'Auto-Buyer',         cost: 18, desc: 'Auto-buys cords for you — best value first, many at once.' },
     { id: 'autoupg',   icon: '🛠️', name: 'Auto-Upgrader',      cost: 22, desc: 'Auto-buys upgrades the moment you can afford them.' },
     // Late-game core accelerators — the ladder that makes ??? reachable.
     { id: 'fission',   icon: '☢️', name: 'Core Fission',       cost: 5e9,  desc: 'Prestige core gains ×5.' },
@@ -145,12 +145,12 @@
   const STORM_UPGRADES = [
     { id: 'livewire',    icon: '🔌', name: 'Live Wire',       cost: 1,   desc: 'Tap-zap power ×3.' },
     { id: 'conduction',  icon: '🧲', name: 'Conduction',      cost: 3,   desc: 'All weapons ×1.5.' },
-    { id: 'capbank',     icon: '🔋', name: 'Capacitor Bank',  cost: 3,   desc: 'Offline volts cap +24h (48h total).' },
+    { id: 'capbank',     icon: '🔋', name: 'Capacitor Bank',  cost: 3,   desc: 'Offline volts cap +24h (stacks with Battery Backup).' },
     { id: 'chaser',      icon: '🌪️', name: 'Storm Chaser',    cost: 6,   desc: 'Storm Shard gains ×1.5.' },
     { id: 'resocore',    icon: '💠', name: 'Resonant Core',   cost: 8,   desc: 'Each shard gives +8% instead of +5%.' },
     { id: 'overvolt',    icon: '🔥', name: 'Overvoltage',     cost: 12,  desc: 'All ZPS ×2.' },
     { id: 'autozap',     icon: '🤖', name: 'Auto-Zapper',     cost: 15,  desc: 'Auto tap-zaps 5×/sec, free forever.' },
-    { id: 'autoarsenal', icon: '🛒', name: 'Auto-Arsenal',    cost: 18,  desc: 'Auto-buys weapons — cheapest first.' },
+    { id: 'autoarsenal', icon: '🛒', name: 'Auto-Arsenal',    cost: 18,  desc: 'Auto-buys weapons — best value first.' },
     { id: 'autotinker',  icon: '🛠️', name: 'Auto-Tinker',     cost: 22,  desc: 'Auto-buys zap upgrades the moment you can afford them.' },
     { id: 'stormfission',icon: '☢️', name: 'Storm Fission',   cost: 5e9, desc: 'Storm Shard gains ×5.' },
     // ---- Voltlands expansion: 16 more storm upgrades (eff-based; some prereq-chained) ----
@@ -219,8 +219,8 @@
 
   /* ---------- Content: challenges ----------
      Special runs with one rule mutated (started from the More tab after the
-     first prestige). Resets the run like recycling, no cores gained; reaching
-     the goal lifts the rule and unlocks a PERMANENT perk. */
+     first prestige). The current run is set aside and restored afterwards;
+     reaching the goal lifts the rule and unlocks a PERMANENT perk. */
   const CHALLENGES = [
     { id: 'solo',       icon: '1️⃣', name: 'SOLO CIRCUIT', world: 'grid', rule: 'Only USB-A cables can be bought.',          goal: 1e8,  reward: 'GOLD PINS — USB-A output ×5, forever.' },
     { id: 'unplugged',  icon: '🚫', name: 'UNPLUGGED',    world: 'grid', rule: 'Hand-plugging earns nothing.',              goal: 1e9,  reward: 'JUMP LEADS — every run starts with 5 USB-A cables.' },
@@ -235,7 +235,7 @@
     { id: 'notools',     icon: '🚱', name: 'NO TOOLS',      world: 'volt', rule: 'Zap upgrades cannot be bought.',          goal: 2e4, reward: 'BARE WIRE — runs start with Rubber Gloves Off owned.' },
     { id: 'suddendeath', icon: '💀', name: 'SUDDEN DEATH',  world: 'volt', rule: 'Bosses have ×3 HP.',                      goal: 1e5, reward: 'GIANT SLAYER — boss volt rewards ×2.' },
     { id: 'staticcling', icon: '🧲', name: 'STATIC CLING',  world: 'volt', rule: 'All ZPS halved.',                         goal: 5e5, reward: 'STATIC FIELD — auto tap-zaps (toggle in Settings).' },
-    { id: 'powerdrain',  icon: '🪫', name: 'POWER DRAIN',   world: 'volt', rule: 'Weapon costs grow 18% per buy (not 12%).', goal: 2e6, reward: 'SURPLUS — all weapons cost 3% less.' },
+    { id: 'powerdrain',  icon: '🪫', name: 'POWER DRAIN',   world: 'volt', rule: 'Weapon costs grow 18% per buy (not 16%).', goal: 2e6, reward: 'SURPLUS — all weapons cost 3% less.' },
     { id: 'glasscannon', icon: '🔪', name: 'GLASS CANNON', world: 'volt', rule: 'Tap-zap ×5, but every enemy has ×2 HP.',   goal: 1e4, reward: 'OVERLOAD — tap-zap power ×2, forever.' },
     { id: 'surgefamine', icon: '🥀', name: 'SURGE FAMINE', world: 'volt', rule: 'Kills mint no Surge Charges this run.',     goal: 5e4, reward: 'SURGE SURPLUS — every kill mints double Surge Charges, forever.' },
   ];
@@ -251,13 +251,17 @@
   // (chDone), higher tiers just feed trialGridBoost().
   const chTier = (id) => { const v = state && state.challengesDone && state.challengesDone[id]; return v === true ? 1 : (v || 0); };
   const chMaxTier = (c) => (c.world === 'volt' ? 3 : 1);
-  const chGoalFor = (c) => c.goal * Math.pow(8, chTier(c.id));
+  const chGoalFor = (c) => c.goal * Math.pow(8, Math.min(chTier(c.id), chMaxTier(c) - 1));
   const chFullyDone = (c) => chTier(c.id) >= chMaxTier(c);
+  const chRewardText = (c) => {
+    if (chMaxTier(c) === 1 || chFullyDone(c)) return c.reward;
+    return chTier(c.id) > 0 ? 'Grid production +2%, forever.' : `${c.reward} Every tier: grid production +2%.`;
+  };
 
   /* ---------- Content: the Voltlands (idle slayer) ----------
      Unlocked by the ??? core upgrade. Weapons are this world's generators
-     (zaps/sec instead of watts/sec); same cost growth and ownership
-     milestones as cords, so the proven early-game curve carries over. */
+     (zaps/sec instead of watts/sec); steeper cost growth (VOLT_COST_GROWTH),
+     same ownership milestones as cords. */
   const WEAPONS = [
     { id: 'glove',   icon: '🧤', name: 'Static Glove',     baseCost: 15,      zps: 0.1,   desc: 'Shuffle on carpet. Touch enemy.' },
     { id: 'tongs',   icon: '🥢', name: 'Taser Tongs',      baseCost: 100,     zps: 1,     desc: 'For a more civilized electrocution.' },
@@ -413,7 +417,7 @@
     { id: 'wps1b',    icon: '☢️', name: 'Reactor Online',  desc: 'Reach 1 billion watts/sec.',              cond: () => totalWps() >= 1e9,  prog: () => [totalWps(), 1e9] },
     { id: 'up1',      icon: '🧰', name: 'Tinkerer',        desc: 'Buy your first upgrade.',                 cond: () => Object.keys(state.upgrades).length >= 1 },
     { id: 'up5',      icon: '🔧', name: 'Engineer',        desc: 'Buy 5 upgrades.',                         cond: () => Object.keys(state.upgrades).length >= 5, prog: () => [Object.keys(state.upgrades).length, 5] },
-    { id: 'allcord',  icon: '🧳', name: 'Full Toolkit',    desc: 'Own at least one of every cord type.',    cond: () => CORDS.every(c => (state.owned[c.id] || 0) >= 1), prog: () => [CORDS.filter(c => (state.owned[c.id] || 0) >= 1).length, CORDS.length] },
+    { id: 'allcord',  icon: '🧳', name: 'Full Toolkit',    desc: 'Own 12 different cords.',                 cond: () => CORDS.filter(c => (state.owned[c.id] || 0) >= 1).length >= 12, prog: () => [CORDS.filter(c => (state.owned[c.id] || 0) >= 1).length, 12] },
     { id: 'surge1',   icon: '✨', name: 'Spark Catcher',   desc: 'Catch your first power surge.',           cond: () => (state.surgesCollected || 0) >= 1 },
     { id: 'surge25',  icon: '🌩️', name: 'Storm Chaser',    desc: 'Catch 25 power surges.',                  cond: () => (state.surgesCollected || 0) >= 25, prog: () => [state.surgesCollected || 0, 25] },
     { id: 'prest1',   icon: '♻️', name: 'Recycler',        desc: 'Recycle for your first prestige core.',   cond: () => (state.coresEarned || 0) >= 1 },
@@ -782,6 +786,13 @@
     state.lifetimeEarned = (state.lifetimeEarned || 0) + n;
   }
 
+  function gainVolts(n) {
+    const s = sl();
+    s.volts += n;
+    s.totalVolts += n;
+    s.runVolts += n;
+  }
+
   // Permanent +25% from the boost_production_25 purchase (Android IAP).
   function iapProdMult() { return state.iap && state.iap.boost_production_25 ? 1.25 : 1; }
 
@@ -797,11 +808,14 @@
   // Volt->Grid synergy: every cleared volt-challenge tier permanently boosts Grid
   // watts by +2% (a named cross-world fn, per the world-template parity contract).
   function trialGridBoost() { let t = 0; for (const c of CHALLENGES) if (c.world === 'volt') t += chTier(c.id); return 1 + 0.02 * t; }
+  function steadyWpsMult() {
+    const challengePenalty = ch('grid') === 'brownout' ? 0.5 : 1;
+    return prestigeMult() * PROD_MULT * coreProdMult() * iapProdMult() * achMult() * challengePenalty * bossWattsMult() * trialGridBoost();
+  }
   function totalWps() {
     let sum = 0;
     for (const c of CORDS) sum += cordWps(c);
-    const challengePenalty = ch('grid') === 'brownout' ? 0.5 : 1;
-    return sum * prestigeMult() * PROD_MULT * coreProdMult() * iapProdMult() * achMult() * buffMult('prod') * challengePenalty * bossWattsMult() * trialGridBoost();
+    return sum * steadyWpsMult() * buffMult('prod');
   }
 
   // ---- Tap / zap power: keep hand-tapping relevant for the whole game ----
@@ -1046,7 +1060,7 @@
     statTotal: $('#statTotal'), statClicks: $('#statClicks'), statWps: $('#statWps'),
     statGens: $('#statGens'), statSurges: $('#statSurges'), statAch: $('#statAch'),
     statTime: $('#statTime'), statCores: $('#statCores'),
-    coregain: $('#coregain'), corecount: $('#corecount'), prestigemult: $('#prestigemult'),
+    coregain: $('#coregain'), corePerPct: $('#corePerPct'), shardPerPct: $('#shardPerPct'), corecount: $('#corecount'), prestigemult: $('#prestigemult'),
     prestigeBtn: $('#prestigeBtn'),
     shardgain: $('#shardgain'), shardcount: $('#shardcount'), shardmult: $('#shardmult'),
     reincarnateBtn: $('#reincarnateBtn'),
@@ -1313,6 +1327,7 @@
   /* ---------- Power surges (Golden-Cookie style bonus events) ---------- */
   let surgeActive = false;
   let surgeHideTimer = null;
+  let surgeSpawnTimer = null;
   let surgeChain = 0;       // consecutive catches within 60s of each other
   let lastSurgeCatch = 0;
   let stormUntil = 0;       // GRID STORM: surges rush in for 90s
@@ -1323,7 +1338,8 @@
       ? 8000 + Math.random() * 6000
       : (60000 + Math.random() * 90000) * surgeDelayMult()       // 60–150s (Surge Magnet: ×0.6)
         * (chDone('darkgrid') ? 0.8 : 1);                        // SURGE BEACON challenge perk
-    setTimeout(trySpawnSurge, delay);
+    clearTimeout(surgeSpawnTimer);
+    surgeSpawnTimer = setTimeout(trySpawnSurge, delay);
   }
   function trySpawnSurge() {
     if (document.hidden || surgeActive || ch('grid') === 'darkgrid') { scheduleSurge(); return; }
@@ -1366,7 +1382,7 @@
         const w = sl().wave;
         const ratio = voltReward(w) / enemyHp(w);        // volts per point of damage
         const bonus = Math.max(totalZps() * ratio * 90, zapPower() * ratio * 60, 50) * surgeRewardMult() * chainMult;
-        sl().volts += bonus; sl().totalVolts += bonus; sl().runVolts += bonus;
+        gainVolts(bonus);
         spawnFloater(bonus);
         toast('⚡ OVERLOAD! +' + fmt(bonus) + ' V', true);
       } else {
@@ -1736,6 +1752,7 @@
 
     let html = '';
     const vis = visibleCords();
+    const steady = steadyWpsMult();
     vis.forEach((cord) => {
       const owned = state.owned[cord.id] || 0;
       const count = buyCount(cord);
@@ -1759,7 +1776,7 @@
         </button>`;
         return;
       }
-      const each = cord.wps * cordMultiplier(cord.id) * prestigeMult() * PROD_MULT;
+      const each = cord.wps * cordMultiplier(cord.id) * steady;
       const nextMs = (Math.floor(owned / CORD_MILESTONE) + 1) * CORD_MILESTONE;
       const nextMult = nextMs % BIG_MILESTONE === 0 ? BIG_MILESTONE_MULT : 2;
       const msPct = (owned % CORD_MILESTONE) / CORD_MILESTONE * 100;
@@ -1800,6 +1817,7 @@
     const key = state.bulk + '|' + vis.map((c) => c.id).join(',');
     if (key !== cordStructKey || cordNodes.length !== vis.length ||
         (cordNodes[0] && !cordNodes[0].node.isConnected)) { renderCords(); return; }
+    const steady = steadyWpsMult();
     vis.forEach((cord, i) => {
       const n = cordNodes[i];
       const owned = state.owned[cord.id] || 0;
@@ -1812,7 +1830,7 @@
         n.mnote.textContent = `+${fmt(totalPct)}% ◆`;
         return;
       }
-      const each = cord.wps * cordMultiplier(cord.id) * prestigeMult() * PROD_MULT;
+      const each = cord.wps * cordMultiplier(cord.id) * steady;
       const posTxt = `${fmt(each)} W/s each`;
       if (n.pos && n._lastPos !== posTxt) { n.pos.textContent = posTxt; n._lastPos = posTxt; fitFlavor(n); }
       const nextMs = (Math.floor(owned / CORD_MILESTONE) + 1) * CORD_MILESTONE;
@@ -1845,7 +1863,7 @@
       const cls = bought ? 'bought' : can ? 'ok' : 'no';
       html += `
         <button class="upg ${cls}" data-upgrade="${u.id}">
-          <div class="un">${u.name}</div>
+          <div class="un">${u.icon} ${u.name}</div>
           <div class="ud">${u.desc}</div>
           <div class="uc">${bought ? '✓ OWNED' : fmt(u.cost) + ' W'}</div>
         </button>`;
@@ -1975,7 +1993,7 @@
       el.coresline.textContent = (state.coresEarned || 0) > 0
         ? `◆ ${fmt(state.cores)} · +${lifetimeBonusPct()}%` : '';
     }
-    el.statTotal.textContent = fmt(state.totalEarned);
+    el.statTotal.textContent = fmt(state.lifetimeEarned);
     el.statClicks.textContent = fmtInt(state.clicks);
     el.statWps.textContent = fmt(wps);
     el.statGens.textContent = fmtInt(totalGenerators());
@@ -2001,6 +2019,8 @@
     el.coregain.textContent = fmtInt(pg);
     el.corecount.textContent = fmtInt(state.cores || 0);
     el.prestigemult.textContent = '+' + lifetimeBonusPct() + '%';
+    el.corePerPct.textContent = `+${Math.round(corePer() * 100)}%`;
+    el.shardPerPct.textContent = `+${Math.round(shardPer() * 100)}%`;
     el.prestigeBtn.classList.toggle('dis', pg < 1);
     // Voltlands prestige numbers (Storm Reactor) — only meaningful past the wormhole
     if (state.wormhole && el.reincarnateBtn) {
@@ -2098,12 +2118,14 @@
         !state.upgrades[u.id] && upgradeUnlocked(u) && state.watts >= u.cost);
     }
     if (el.dotMore) {
-      el.dotMore.hidden = !CORE_UPGRADES.some((cu) =>
-        !state.coreUpgrades[cu.id] && (!cu.req || co(cu.req)) && (state.cores || 0) >= cu.cost);
+      el.dotMore.hidden = activeWorld() === 'volt'
+        ? !STORM_UPGRADES.some((u) => !u.disabled && !su(u.id) && (!u.req || su(u.req)) && (sl().shards || 0) >= u.cost)
+        : !CORE_UPGRADES.some((cu) =>
+          !state.coreUpgrades[cu.id] && (!cu.req || co(cu.req)) && (state.cores || 0) >= cu.cost);
     }
     if (el.dotArsenal) {
       const s = sl();
-      el.dotArsenal.hidden = !state.wormhole || !ZAP_UPGRADES.some((u) =>
+      el.dotArsenal.hidden = !state.wormhole || ch('volt') === 'notools' || !ZAP_UPGRADES.some((u) =>
         !s.upgrades[u.id] && zapUpgradeUnlocked(u) && s.volts >= u.cost);
     }
     if (el.dotSurge) {
@@ -2116,7 +2138,7 @@
   /* ---------- Affordability refresh (cheap, runs each tick) ---------- */
   let lastSig = '';
   function refreshAffordability() {
-    let sig = state.bulk + '|';
+    let sig = state.bulk + '|' + steadyWpsMult().toPrecision(3) + '|';
     for (let i = 0; i < CORDS.length; i++) {
       const c = CORDS[i];
       const owned = state.owned[c.id] || 0;
@@ -2135,7 +2157,7 @@
       sig += state.watts >= u.cost ? '1' : '0';
     }
     if (state.wormhole) {
-      sig += '|' + state.bulk + '|';
+      sig += '|' + steadyZpsMult().toPrecision(3) + '|';
       for (const w of WEAPONS) { const bc = weaponBuyCount(w); sig += bc + (sl().volts >= weaponCost(w, bc) ? '1' : '0'); }
       for (const u of ZAP_UPGRADES) {
         if (sl().upgrades[u.id]) { sig += 'b'; continue; }
@@ -2183,10 +2205,10 @@
       streak: state.streak, streakAt: state.streakAt,
       streakDay: state.streakDay, streakUntil: state.streakUntil,
       challengesDone: state.challengesDone,
-      // carried so a grid-challenge start (which rebuilds state wholesale) can't
-      // drop an in-flight volt-challenge snapshot; prestige resets it explicitly.
-      challengeBackup: state.challengeBackup,
+      bulk: state.bulk,
       // the Voltlands are a parallel world — grid resets never touch them
+      challenges: { grid: '', volt: state.challenges.volt },
+      challengeBackup: { grid: null, volt: state.challengeBackup.volt },
       wormhole: state.wormhole, world: state.world,
       lifetimeEarned: state.lifetimeEarned, slayer: state.slayer,
     }, extra || {});
@@ -2210,7 +2232,7 @@
     const kept = Math.floor((state.watts || 0) * prestigeKeepFrac());
     showModal(`
       <h2 class="danger">♻ RECYCLE?</h2>
-      <p class="dim">Reset watts, cords &amp; upgrades.<br>Cores, core upgrades &amp; goals are kept.${ch() ? '<br><b>Abandons the active challenge!</b>' : ''}</p>
+      <p class="dim">Reset watts, cords &amp; upgrades.<br>Cores, core upgrades &amp; goals are kept.${ch() ? '<br><b>Abandons the active challenge — the run you set aside for it is lost!</b>' : ''}</p>
       <p class="big">+${fmt(gain)} ◆ Cores</p>
       <p>New bonus: <b style="color:var(--green)">+${newPct}%</b>${kept > 0 ? `<br><span class="dim">Jump Start keeps ${fmt(kept)} W</span>` : ''}</p>
       <div class="row2" style="margin-top:14px">
@@ -2222,7 +2244,6 @@
         cores: (state.cores || 0) + gain,
         coresEarned: (state.coresEarned || 0) + gain,
       }));
-      state.challengeBackup = { grid: null, volt: null };   // recycling clears challenges; no run to restore
       state.watts = kept;
       buffs = [];
       syncBoostBuff();
@@ -2233,7 +2254,7 @@
       blip(220, 0.3, 'sawtooth', 0.06);
       buzz([0, 40, 60, 40, 60, 80]);
       screenShake(1.5);
-      toast(`♻ Empire recycled. +${gain} cores`, true);
+      toast(`♻ Empire recycled. +${fmt(gain)} cores`, true);
       checkAchievements();
       renderAll();
     });
@@ -2274,7 +2295,7 @@
     blip(220, 0.3, 'sawtooth', 0.06);
     buzz([0, 40, 60, 40, 60, 80]);
     screenShake(1.5);
-    toast(`💠 Reincarnated. +${gain} shards`, true);
+    toast(`💠 Reincarnated. +${fmt(gain)} shards`, true);
     renderAll();
   }
   function confirmReincarnate() {
@@ -2283,7 +2304,7 @@
     const newPct = Math.round((shardMultFor((sl().shardsEarned || 0) + gain) - 1) * 100);
     showModal(`
       <h2 class="danger">💠 REINCARNATE?</h2>
-      <p class="dim">Reset volts, weapons &amp; zap upgrades.<br>Shards, storm upgrades &amp; kills are kept.${(state.challenges && state.challenges.volt) ? '<br><b>Abandons the active challenge!</b>' : ''}</p>
+      <p class="dim">Reset volts, weapons, zap upgrades &amp; the Surge Grid.<br>Shards, storm upgrades &amp; kills are kept.${(state.challenges && state.challenges.volt) ? '<br><b>Abandons the active challenge — the run you set aside for it is lost!</b>' : ''}</p>
       <p class="big">+${fmt(gain)} 💠 Shards</p>
       <p>New bonus: <b style="color:var(--green)">+${newPct}%</b></p>
       <div class="row2" style="margin-top:14px">
@@ -2322,7 +2343,6 @@
       state.clicks = b.clicks || 0;
       state.owned = b.owned || {};
       state.upgrades = b.upgrades || {};
-      if (b.bulk != null) state.bulk = b.bulk;
       buffs = [];
       syncBoostBuff();
       syncStreakBuff();
@@ -2364,7 +2384,7 @@
     } else {
       const snap = {
         watts: state.watts, totalEarned: state.totalEarned, clicks: state.clicks,
-        owned: { ...state.owned }, upgrades: { ...state.upgrades }, bulk: state.bulk,
+        owned: { ...state.owned }, upgrades: { ...state.upgrades },
       };
       state = Object.assign(defaultState(), carryState());
       state.challenges.grid = c.id;
@@ -2377,6 +2397,7 @@
       // UNPLUGGED disables tapping entirely — without a starter cord the run
       // could never earn its first watt (softlock).
       if (c.id === 'unplugged') state.owned.usba = Math.max(state.owned.usba || 0, 1);
+      if (c.id === 'darkgrid' && surgeActive) { removeSurge(el.surgeLayer.firstElementChild); scheduleSurge(); }
     }
   }
 
@@ -2388,7 +2409,7 @@
       <h2>${c.icon} ${c.name}</h2>
       <p class="dim">${c.rule}</p>
       <p>Goal: earn <b style="color:var(--amber)">${fmt(chGoalFor(c))} ${goalUnit}</b> in one run${chMaxTier(c) > 1 ? ` · tier ${Math.min(chTier(c.id) + 1, chMaxTier(c))}/${chMaxTier(c)}` : ''}</p>
-      <p class="dim">Starts a separate attempt run — your current progress is saved and restored when you finish or abandon. The challenge run grants no ${w === 'volt' ? 'shards' : 'cores'}.<br>Reward: ${c.reward}</p>
+      <p class="dim">Starts a separate attempt run — your current progress is saved and restored when you finish or abandon. The challenge run grants no ${w === 'volt' ? 'shards' : 'cores'}.<br>Reward: ${chRewardText(c)}</p>
       <div class="row2" style="margin-top:14px">
         <button class="bigbtn" id="mYes">START</button>
         <button class="smbtn" id="mNo">CANCEL</button>
@@ -2429,7 +2450,7 @@
       state.challengesDone[c.id] = newTier;
       state.challenges[w] = '';
       restoreChallengeBackup(w);   // perk is permanent; the run returns to pre-challenge
-      toast(`${c.icon} ${c.name} TIER ${newTier}/${chMaxTier(c)}! ${c.reward.split(' — ')[0]}${newTier >= chMaxTier(c) ? ' — MAXED' : ' — next ×8 harder'}`, true);
+      toast(`${c.icon} ${c.name} TIER ${newTier}/${chMaxTier(c)}! ${newTier > 1 ? 'GRID +2%' : c.reward.split(' — ')[0]}${newTier >= chMaxTier(c) ? ' — MAXED' : ' — next ×8 harder'}`, true);
       blip(1320, 0.2, 'triangle', 0.06);
       buzz([0, 30, 50, 30, 50, 60]);
       screenShake(1.2);
@@ -2470,7 +2491,7 @@
         return `
           <button class="upg ${cls}" data-ch="${c.id}" ${done || active ? 'disabled' : ''}>
             <div class="un">${c.icon} ${c.name}</div>
-            <div class="ud">${c.rule}<br>Goal: ${fmt(chGoalFor(c))} ${unit}${chMaxTier(c) > 1 ? ' · tier ' + Math.min(chTier(c.id) + 1, chMaxTier(c)) + '/' + chMaxTier(c) : ''} · ${c.reward}</div>
+            <div class="ud">${c.rule}<br>Goal: ${fmt(chGoalFor(c))} ${unit}${chMaxTier(c) > 1 ? ' · tier ' + Math.min(chTier(c.id) + 1, chMaxTier(c)) + '/' + chMaxTier(c) : ''} · ${chRewardText(c)}</div>
             <div class="uc">${done ? '✓ MAXED' : isActive ? 'In progress…' : (chTier(c.id) > 0 ? 'NEXT TIER ▸' : 'START')}</div>
           </button>`;
       }).join('');
@@ -2563,14 +2584,17 @@
     if (weaponId === 'glove' && chDone('bareknuckle')) m *= 5;   // KNUCKLE BUSTER perk
     return m * cordMilestoneMult(sl().weapons[weaponId] || 0);   // same x2-per-25 milestones
   }
+  function steadyZpsMult() {
+    const cling = ch('volt') === 'staticcling' ? 0.5 : 1;   // STATIC CLING rule
+    return gridZpsBoost() * iapProdMult() * achMult() * shardMult() * (su('overvolt') ? 2 : 1) * surgeZpsMult() * stormZpsMult() * cling;
+  }
   function totalZps() {
     let sum = 0;
     for (const w of WEAPONS) sum += (sl().weapons[w.id] || 0) * w.zps * weaponMultiplier(w.id);
-    const cling = ch('volt') === 'staticcling' ? 0.5 : 1;   // STATIC CLING rule
     // iapProdMult (Overclock +25% MTX) and buffMult('prod') (×2 ad/supporter
     // boost) both apply here too, so production purchases & ad boosts lift the
     // Voltlands exactly like they lift the Grid.
-    return sum * gridZpsBoost() * iapProdMult() * achMult() * buffMult('prod') * shardMult() * (su('overvolt') ? 2 : 1) * surgeZpsMult() * stormZpsMult() * cling;
+    return sum * steadyZpsMult() * buffMult('prod');
   }
   // Zaps also deal a % of your current Z/s (the Voltlands mirror of tapWpsFrac),
   // so tapping scales with your DPS forever instead of staying a flat pittance.
@@ -2595,7 +2619,7 @@
     const fromZps = zapZpsFrac() * totalZps();
     return (flat + fromZps) * buffMult('click');
   }
-  function weaponCostGrowth() { return ch('volt') === 'powerdrain' ? 1.18 : VOLT_COST_GROWTH; }   // POWER DRAIN rule; base 1.14 paces World 2 ~0.8× the Grid
+  function weaponCostGrowth() { return ch('volt') === 'powerdrain' ? 1.18 : VOLT_COST_GROWTH; }   // POWER DRAIN rule
   function weaponCostDiscount() { return chDone('powerdrain') ? 0.97 : 1; }   // SURPLUS perk
   function weaponCost(w, count) {
     const owned = sl().weapons[w.id] || 0;
@@ -2633,10 +2657,7 @@
   function killEnemy() {
     const s = sl();
     const boss = isBossWave(s.wave);
-    const reward = voltReward(s.wave);
-    s.volts += reward;
-    s.totalVolts += reward;
-    s.runVolts += reward;
+    gainVolts(voltReward(s.wave));
     s.kills++;
     s.killsThisWave++;
     // Surge Grid currency: combat mints Surge Charges (flat per kill, deliberately
@@ -2822,12 +2843,13 @@
     }
     let html = '';
     const vis = visibleWeapons();
+    const steady = steadyZpsMult();
     vis.forEach((w) => {
       const owned = sl().weapons[w.id] || 0;
       const count = weaponBuyCount(w);
       const cost = weaponCost(w, count);
       const can = sl().volts >= cost;
-      const each = w.zps * weaponMultiplier(w.id) * gridZpsBoost();
+      const each = w.zps * weaponMultiplier(w.id) * steady;
       // Ownership milestones (same ×2-per-25 / ×10-per-100 as cords) — show the
       // next-milestone progress bar like cord cards. Display only; no math change.
       const nextMs = (Math.floor(owned / CORD_MILESTONE) + 1) * CORD_MILESTONE;
@@ -2871,6 +2893,7 @@
     const key = state.bulk + '|' + vis.map((w) => w.id).join(',');
     if (key !== weaponStructKey || weaponNodes.length !== vis.length ||
         (weaponNodes[0] && !weaponNodes[0].node.isConnected)) { renderWeapons(); return; }
+    const steady = steadyZpsMult();
     vis.forEach((w, i) => {
       const n = weaponNodes[i];
       const owned = sl().weapons[w.id] || 0;
@@ -2878,7 +2901,7 @@
       n.owned.textContent = 'own ' + fmt(owned);
       n.cost.textContent = fmt(cost) + ' V';
       n.cost.className = 'cost ' + (sl().volts >= cost ? 'ok' : 'no');
-      const each = w.zps * weaponMultiplier(w.id) * gridZpsBoost();
+      const each = w.zps * weaponMultiplier(w.id) * steady;
       const posTxt = `${fmt(each)} Z/s each`;
       if (n.pos && n._lastPos !== posTxt) { n.pos.textContent = posTxt; n._lastPos = posTxt; fitFlavor(n); }
       const nextMs = (Math.floor(owned / CORD_MILESTONE) + 1) * CORD_MILESTONE;
@@ -3051,7 +3074,7 @@
     if (el.zapinfo) {
       const parts = [`⚡${fmt(zapPower())} / zap`, `grid boost ×${gridZpsBoost().toFixed(2)}`];
       if (zapMilestonesPassed() > 0) parts.push(`milestone ×${fmt(zapMilestoneMult())}`);
-      if (zapZpsFrac() > 0) parts.push(`+${Math.round(zapZpsFrac() * 100)}% Z/s per zap`);
+      if (zapZpsFrac() > 0) parts.push(`+${+(zapZpsFrac() * 100).toFixed(1)}% Z/s per zap`);
       const nz = nextZapMilestone();
       if (nz) parts.push(`next ×1.25 @ ${fmtInt(nz)} zaps (${fmtInt(sl().zaps)})`);
       el.zapinfo.textContent = parts.join(' · ');
@@ -3138,41 +3161,38 @@
     if (away < 1000 * 30) return; // ignore < 30s
     const rate = totalWps();
     const earned = rate * (away / 1000) * eff;
-    if (earned <= 0) return;
     gainWatts(earned);
     // Voltlands earn too: ZPS keeps zapping the CURRENT wave (no wave progress
     // offline). Convert that damage into volts exactly like the live loop does —
     // damage ÷ enemy HP = kills, × voltReward per kill — instead of booking every
-    // point of damage as a volt. Raw totalZps overcounts badly: a wave's enemies
-    // have far more HP than the volts they drop (≈1.25× too high now, and was up
-    // to ~30× deep in before the reward curve was fixed). Capacitor Bank raises the
-    // Voltlands offline cap +24h independently of the Grid's (Battery Backup) cap.
+    // point of damage as a volt. Capacitor Bank adds +24h on top of the shared cap.
     let voltsEarned = 0;
+    let shownAway = away;
     if (state.wormhole) {
       const voltAway = Math.min(now - (state.lastSeen || now), offlineCapMs() + (su('capbank') ? 24 * 3600000 : 0));
       const w = sl().wave;
       const voltRate = totalZps() * (voltReward(w) / enemyHp(w));   // volts/sec = kills/sec × reward
       voltsEarned = voltRate * (voltAway / 1000) * eff;
       if (voltsEarned > 0) {
-        sl().volts += voltsEarned;
-        sl().totalVolts += voltsEarned;
-        sl().runVolts += voltsEarned;
+        gainVolts(voltsEarned);
+        shownAway = voltAway;
       }
     }
-    const h = Math.floor(away / 3600000), m = Math.floor((away % 3600000) / 60000);
+    if (earned <= 0 && voltsEarned <= 0) return;
+    const h = Math.floor(shownAway / 3600000), m = Math.floor((shownAway % 3600000) / 60000);
     // Once the Voltlands are unlocked and actually earned offline, Volts are the
     // player's primary currency — lead with them (bigger) and demote Watts beneath.
     // Before the wormhole (or if nothing was zapped while away) Watts stay headline.
     const wattAmt = `+${fmt(earned)} W`;
     const amounts = voltsEarned > 0
       ? `<p class="big" style="font-size:34px">+${fmt(voltsEarned)} V</p>`
-        + `<p class="big" style="font-size:20px;opacity:.85">${wattAmt}</p>`
+        + (earned > 0 ? `<p class="big" style="font-size:20px;opacity:.85">${wattAmt}</p>` : '')
       : `<p class="big">${wattAmt}</p>`;
     const adBtn = window.Monetize?.adsAvailable?.()
       ? `<button class="smbtn" id="wbDouble" style="margin-top:8px;width:100%">📺 WATCH AD · DOUBLE IT</button>` : '';
     showModal(`
       <h2>⚡ WELCOME BACK</h2>
-      <p class="dim">Your cords ran for<br><b style="color:var(--cyan)">${h}h ${m}m</b> (${Math.round(eff * 100)}% rate)</p>
+      <p class="dim">Your rig ran for<br><b style="color:var(--cyan)">${h}h ${m}m</b> (${Math.round(eff * 100)}% rate)</p>
       ${amounts}
       <button class="bigbtn" id="wbOk" style="margin-top:12px">COLLECT</button>${adBtn}`);
     document.getElementById('wbOk').addEventListener('click', hideModal);
@@ -3182,7 +3202,8 @@
       const ok = await window.Monetize.showRewarded();
       if (ok) {
         gainWatts(earned);
-        toast('📺 Offline earnings DOUBLED! +' + fmt(earned) + ' W', true);
+        gainVolts(voltsEarned);
+        toast('📺 Offline earnings DOUBLED! ' + (voltsEarned > 0 ? `+${fmt(voltsEarned)} V · ` : '') + wattAmt, true);
         save();
         renderStatsLite();
         hideModal();
@@ -3349,6 +3370,7 @@
     // Don't make the player burn a daily use on a surge that can't spawn. Guard
     // before the ad, and again after (an organic surge can arrive mid-ad), so
     // markAdUse only runs when the reward is actually delivered.
+    if (kind === 'surge' && ch('grid') === 'darkgrid') { toast('🌑 DARK GRID: no power surges'); return; }
     if (kind === 'surge' && surgeActive) { toast('⚡ A surge is already on screen!'); return; }
     const ok = await window.Monetize.showRewarded();
     if (!ok) { toast('Ad not ready — try again in a moment'); return; }
@@ -3377,6 +3399,9 @@
       // normalizeState carries over cores, coresEarned, coreUpgrades and the
       // legacy prestige migration, so imported prestige progress is preserved.
       state = normalizeState(obj);
+      buffs = [];
+      syncBoostBuff();
+      syncStreakBuff();
       save();
       const coreNote = (state.coresEarned || 0) > 0 ? ` (◆${fmtInt(state.cores)} cores, +${lifetimeBonusPct()}%)` : '';
       toast('📥 Save imported!' + coreNote, true);
@@ -3846,14 +3871,6 @@
   // whichever weapon tier gives the most ZPS per cost, snapping to the next
   // ownership milestone (the shared autoBuyGreedy chooser — world-template parity).
   // Silent. BARE KNUCKLES restricts it to gloves.
-  function maxAffordableWeapon(w) {
-    const owned = sl().weapons[w.id] || 0;
-    const r = weaponCostGrowth();   // challenge-aware (POWER DRAIN steepens it), mirroring grid maxAffordable
-    const base = w.baseCost * Math.pow(r, owned);
-    const v = sl().volts;
-    const k = Math.floor(Math.log((v * (r - 1)) / base + 1) / Math.log(r));
-    return Math.max(0, isFinite(k) ? k : 0);
-  }
   function autoBuyWeaponAllowed(w, i) {
     if (ch('volt') === 'bareknuckle' && w.id !== 'glove') return false;   // BARE KNUCKLES rule
     const owned = sl().weapons[w.id] || 0;
@@ -3903,8 +3920,7 @@
     const dt = (now - lastTick) / 1000;
     lastTick = now;
     let gain = totalWps() * dt;
-    // Auto-Tapper: passive taps. Flat tap power scales with the rate; the W/s
-    // share is capped (see autoTapGainPerSec). Taps still count toward milestones.
+    // Auto-Tapper: passive taps, each worth a manual tap. They count toward milestones.
     const taps = autoTapRate();
     if (taps > 0) {
       gain += autoTapGainPerSec() * dt;
